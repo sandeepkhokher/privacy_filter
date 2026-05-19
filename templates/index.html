@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PII Privacy Filter Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e293b;
+      color: #f1f5f9;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header .logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #7c3aed, #0369a1);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+    header p  { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+    main {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.04);
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      resize: vertical;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "Menlo", "Courier New", monospace;
+      font-size: 14px;
+      color: #1e293b;
+      outline: none;
+      transition: border-color .15s;
+      line-height: 1.6;
+    }
+    textarea:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px #7c3aed22; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 28px;
+      transition: opacity .15s, transform .1s;
+    }
+    button:active { transform: scale(.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover { opacity: .92; }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid #ffffff55;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.7;
+      min-height: 80px;
+    }
+    .result-box.code {
+      font-family: "Menlo", "Courier New", monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #0f172a;
+    }
+
+    .entity-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid;
+    }
+    .pill .count {
+      background: #0001;
+      border-radius: 9999px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+
+    .empty-state {
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    .error-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 14px;
+      display: none;
+    }
+
+    #results-section { display: none; }
+
+    .timer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 3px 10px;
+      margin-left: auto;
+    }
+    .timer-badge .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔒</div>
+  <div>
+    <h1>PII Privacy Filter Demo</h1>
+    <p>Powered by <code>openai/privacy-filter</code> — detects and redacts personal identifiers</p>
+  </div>
+</header>
+
+<main>
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-label">Input text</div>
+    <textarea id="input-text" placeholder="Type or paste text containing personal information…
+e.g. My name is Jane Doe, reach me at jane@example.com or +1-555-0100"></textarea>
+    <div class="actions">
+      <button class="btn-primary" id="analyze-btn" onclick="analyze()">
+        <span class="spinner" id="spinner"></span>
+        <span id="btn-label">Analyze &amp; Redact</span>
+      </button>
+      <button class="btn-secondary" onclick="clearAll()">Clear</button>
+    </div>
+    <div class="error-banner" id="error-banner"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section">
+    <div class="results-grid">
+      <!-- Highlighted entities -->
+      <div class="card">
+        <div class="card-label">Detected entities (highlighted)</div>
+        <div class="result-box" id="highlighted-output"></div>
+      </div>
+
+      <!-- Redacted output -->
+      <div class="card">
+        <div class="card-label">Redacted text output</div>
+        <div class="result-box code" id="redacted-output"></div>
+      </div>
+    </div>
+
+    <!-- Entity summary -->
+    <div class="card" id="entity-summary-card" style="margin-top:0;">
+      <div style="display:flex;align-items:center;margin-bottom:12px;">
+        <div class="card-label" style="margin-bottom:0;">Detected entities</div>
+        <div class="timer-badge" id="timer-badge" style="display:none;">
+          <span class="dot"></span>
+          <span id="timer-text"></span>
+        </div>
+      </div>
+      <div class="entity-pills" id="entity-pills"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const LABEL_COLORS = {
+    private_person:  { bg: "#ede9fe", border: "#7c3aed", text: "#5b21b6" },
+    private_email:   { bg: "#e0f2fe", border: "#0369a1", text: "#075985" },
+    private_phone:   { bg: "#d1fae5", border: "#065f46", text: "#065f46" },
+    private_address: { bg: "#fef3c7", border: "#92400e", text: "#78350f" },
+    private_url:     { bg: "#dbeafe", border: "#1d4ed8", text: "#1e3a8a" },
+    private_date:    { bg: "#fce7f3", border: "#be185d", text: "#9d174d" },
+    account_number:  { bg: "#fef9c3", border: "#b45309", text: "#92400e" },
+    secret:          { bg: "#fee2e2", border: "#dc2626", text: "#991b1b" },
+  };
+  const DEFAULT_COLOR = { bg: "#f1f5f9", border: "#475569", text: "#334155" };
+
+  async function analyze() {
+    const text = document.getElementById("input-text").value.trim();
+    if (!text) return;
+
+    setLoading(true);
+    hideError();
+    document.getElementById("timer-badge").style.display = "none";
+
+    const startTime = performance.now();
+
+    try {
+      const res = await fetch("/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || "An unexpected error occurred.");
+        return;
+      }
+
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+      renderResults(data, elapsed);
+    } catch (err) {
+      showError("Network error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(data, elapsed) {
+    document.getElementById("results-section").style.display = "block";
+
+    // Show timer
+    document.getElementById("timer-text").textContent = `Analyzed in ${elapsed}s`;
+    document.getElementById("timer-badge").style.display = "inline-flex";
+
+    // Highlighted
+    const hl = document.getElementById("highlighted-output");
+    if (data.total === 0) {
+      hl.innerHTML = '<span class="empty-state">No PII detected.</span>';
+    } else {
+      hl.innerHTML = data.highlighted_html;
+    }
+
+    // Redacted
+    document.getElementById("redacted-output").textContent = data.redacted;
+
+    // Entity pills
+    const pillsEl = document.getElementById("entity-pills");
+    pillsEl.innerHTML = "";
+    if (data.total === 0) {
+      pillsEl.innerHTML = '<span class="empty-state">No entities found.</span>';
+    } else {
+      for (const [label, count] of Object.entries(data.entity_counts)) {
+        const c = LABEL_COLORS[label] || DEFAULT_COLOR;
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.style.cssText = `background:${c.bg};border-color:${c.border};color:${c.text}`;
+        pill.innerHTML = `${label.replace(/_/g, " ")} <span class="count">${count}</span>`;
+        pillsEl.appendChild(pill);
+      }
+    }
+  }
+
+  function clearAll() {
+    document.getElementById("input-text").value = "";
+    document.getElementById("results-section").style.display = "none";
+    hideError();
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById("analyze-btn");
+    const spinner = document.getElementById("spinner");
+    const label = document.getElementById("btn-label");
+    btn.disabled = on;
+    spinner.style.display = on ? "inline-block" : "none";
+    label.textContent = on ? "Analyzing…" : "Analyze & Redact";
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("error-banner");
+    el.textContent = msg;
+    el.style.display = "block";
+    document.getElementById("results-section").style.display = "none";
+  }
+  function hideError() {
+    document.getElementById("error-banner").style.display = "none";
+  }
+
+  // Allow Ctrl+Enter to submit
+  document.getElementById("input-text").addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze();
+  });
+</script>
+</body>
+</html>
